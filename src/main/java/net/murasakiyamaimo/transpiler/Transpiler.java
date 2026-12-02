@@ -1,0 +1,118 @@
+package net.murasakiyamaimo.transpiler;
+
+import com.github.javaparser.ParserConfiguration;
+import com.github.javaparser.StaticJavaParser;
+import com.github.javaparser.ast.CompilationUnit;
+import com.github.javaparser.ast.body.ClassOrInterfaceDeclaration;
+import com.github.javaparser.ast.body.MethodDeclaration;
+import org.xml.sax.SAXException;
+
+import javax.xml.parsers.ParserConfigurationException;
+import java.io.File;
+import java.io.IOException;
+import java.nio.file.Files;
+
+import static com.github.javaparser.ast.Modifier.Keyword.PRIVATE;
+import static com.github.javaparser.ast.Modifier.Keyword.STATIC;
+import static net.murasakiyamaimo.transpiler.JsxToJavaTranspiler.transpileJsxToNanoVG;
+import static net.murasakiyamaimo.transpiler.Tools.addSplitMethods;
+import static net.murasakiyamaimo.transpiler.Tools.extractJsxString;
+
+public class Transpiler {
+    public static Settings settings;
+
+    public static void main(String[] args) throws IOException, ParserConfigurationException, SAXException {
+        File sourceFile = new File("generated/app/src/main/java/net/murasakiyamaimo/layout.jfx");
+
+        settings = new Settings(16f, "net.murasakiyamaimo");
+
+        // 1. JavaParserで layout.jfx をパース
+        StaticJavaParser.getParserConfiguration()
+                .setLanguageLevel(ParserConfiguration.LanguageLevel.JAVA_17); // テキストブロックに必要
+        CompilationUnit cu = StaticJavaParser.parse(sourceFile);
+
+        // クラス定義の取得
+        ClassOrInterfaceDeclaration clazz = cu.getClassByName("layout")
+                .orElseThrow(() -> new IllegalArgumentException("Class 'layout' not found"));
+
+        // クラス名を変更
+        clazz.setName("App");
+
+        clazz.addMember(StaticJavaParser.parseBodyDeclaration(StaticCode.ioResourceToByteBuffer));
+        clazz.addMember(StaticJavaParser.parseBodyDeclaration(StaticCode.init));
+        clazz.addMember(StaticJavaParser.parseBodyDeclaration(StaticCode.main));
+
+        clazz.addField("int", "winWidth", PRIVATE, STATIC);
+        clazz.addField("int", "winHeight", PRIVATE, STATIC);
+        clazz.addField("long", "window", PRIVATE, STATIC);
+        clazz.addField("long", "vg", PRIVATE, STATIC);
+
+        cu.addImport("org.lwjgl.glfw.GLFWErrorCallback");
+        cu.addImport("org.lwjgl.nanovg.NVGColor");
+        cu.addImport("org.lwjgl.opengl.GL");
+        cu.addImport("org.lwjgl.system.MemoryUtil");
+
+        cu.addImport("java.io.IOException");
+        cu.addImport("java.io.InputStream");
+        cu.addImport("java.nio.ByteBuffer");
+        cu.addImport("java.nio.channels.Channels");
+        cu.addImport("java.nio.channels.ReadableByteChannel");
+
+        cu.addImport("org.lwjgl.glfw.GLFW", true, true);
+        cu.addImport("org.lwjgl.nanovg.NVGColor.create", true, false);
+        cu.addImport("org.lwjgl.nanovg.NanoVG", true, true);
+        cu.addImport("org.lwjgl.nanovg.NanoVG.nvgFill", true, false);
+        cu.addImport("org.lwjgl.nanovg.NanoVGGL3", true, true);
+        cu.addImport("org.lwjgl.opengl.GL11", true, true);
+        cu.addImport("org.lwjgl.opengl.GL11.GL_STENCIL_BUFFER_BIT", true, false);
+        cu.addImport("org.lwjgl.system.MemoryUtil.NULL", true, false);
+        cu.addImport("org.lwjgl.glfw.Callbacks.glfwFreeCallbacks", true, false);
+
+        cu.setPackageDeclaration(settings.packageName);
+
+        // 2. render() メソッドの特定と JSX 文字列の抽出
+        MethodDeclaration renderMethod = clazz.getMethodsByName("render").stream()
+                .findFirst()
+                .orElseThrow(() -> new IllegalArgumentException("Method 'render()' not found"));
+
+        String jsxCode = extractJsxString(renderMethod);
+
+        // 3. JSX を NanoVG Javaコードにトランスパイル
+        JsxToJavaTranspiler.Generated code = transpileJsxToNanoVG(jsxCode);
+
+        // 4. render() メソッドを削除し、代わりに renderFrame() メソッドを新設
+        renderMethod.remove();
+        cu.addImport("org.appliedenergistics.yoga", false, true);
+        cu.addImport("org.lwjgl.nanovg.NVGColor");
+
+        String buildCalls = addSplitMethods(clazz, "buildPart", "YogaLayoutEngine engine", "engine",
+                code.buildLayout());
+        String drawCalls = addSplitMethods(clazz, "drawPart",
+                "long vg, YogaLayoutEngine engine, NVGColor tempColor", "vg, engine, tempColor", code.render());
+
+        String buildSource = String.format("""
+            private void buildLayout(YogaLayoutEngine engine) {
+                // 自動生成されたレイアウト構築コード
+                engine.beginBuild(this);
+                %s
+            }
+            """, buildCalls);
+        String renderSource = String.format("""
+            public void renderFrame(long vg, YogaLayoutEngine engine, NVGColor tempColor) {
+                // 自動生成されたNanoVG描画コード
+                if (engine.needsBuild(this)) {
+                    buildLayout(engine);
+                }
+                engine.calculate(winWidth, winHeight);
+                %s
+            }
+            """, drawCalls);
+
+        clazz.addMember(StaticJavaParser.parseBodyDeclaration(buildSource));
+        clazz.addMember(StaticJavaParser.parseBodyDeclaration(renderSource));
+
+        // 5. layoutGenerated.java として書き出す
+        File outputFile = new File(sourceFile.getParentFile(), "App.java");
+        Files.writeString(outputFile.toPath(), cu.toString());
+    }
+}

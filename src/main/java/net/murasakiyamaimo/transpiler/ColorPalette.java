@@ -1,4 +1,4 @@
-package net.murasakiyamaimo;
+package net.murasakiyamaimo.transpiler;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -39,7 +39,7 @@ public class ColorPalette {
 
     public String get(String color, String shade) {
         if (color.equals("none") || shade.equals("none")) {
-            return "defaultColor";
+            return "#ffffff";
         }
         Map<String, String> shades = colorMap.get(color);
         if (shades != null) {
@@ -48,6 +48,6 @@ public class ColorPalette {
                 return hexColor;
             }
         }
-        return "#ffff";
+        return "#ffffff";
     }
 }

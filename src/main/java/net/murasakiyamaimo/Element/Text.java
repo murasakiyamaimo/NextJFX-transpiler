@@ -1,6 +1,6 @@
 package net.murasakiyamaimo.Element;
 
-public class Text extends Style {
+public class Text extends Block {
     private float fontSize;
-    public Text(float x, float y, float fontSize) {}
+    public Text(Style tailwind) {super(tailwind);}
 }
