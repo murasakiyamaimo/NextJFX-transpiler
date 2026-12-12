@@ -1,4 +1,4 @@
-package net.murasakiyamaimo.Element;
+package net.murasakiyamaimo.transpiler.Element;
 
 import net.murasakiyamaimo.transpiler.HtmlTag;
 
@@ -14,6 +14,7 @@ public abstract class Block {
     public String text;
     /** li の行頭記号("•" や "1." など) */
     public String marker;
+    public int clickId;
 
     public Block(Style tailwind) {
         this.tailwind = tailwind;

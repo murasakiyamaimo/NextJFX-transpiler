@@ -1,10 +1,10 @@
 package net.murasakiyamaimo.transpiler;
 
-import net.murasakiyamaimo.Element.Block;
-import net.murasakiyamaimo.Element.Div;
-import net.murasakiyamaimo.Element.HtmlElement;
-import net.murasakiyamaimo.Element.Style;
-import net.murasakiyamaimo.Element.Text;
+import net.murasakiyamaimo.transpiler.Element.Block;
+import net.murasakiyamaimo.transpiler.Element.Div;
+import net.murasakiyamaimo.transpiler.Element.HtmlElement;
+import net.murasakiyamaimo.transpiler.Element.Style;
+import net.murasakiyamaimo.transpiler.Element.Text;
 import org.w3c.dom.Document;
 import org.w3c.dom.Element;
 import org.w3c.dom.Node;
@@ -19,6 +19,7 @@ import java.io.StringReader;
 import java.util.ArrayList;
 import java.util.List;
 
+import static net.murasakiyamaimo.transpiler.ClickableCodeBuilder.clickableCode;
 import static net.murasakiyamaimo.transpiler.TailWindParser.parseTailWind;
 
 public class JsxToJavaTranspiler {
@@ -57,6 +58,11 @@ public class JsxToJavaTranspiler {
         for (int i = 0; i < xml.getAttributes().getLength(); i++) {
             Node a = xml.getAttributes().item(i);
             attributes.add(new String[]{a.getNodeName(), a.getNodeValue()});
+        }
+
+        if (xml.hasAttribute("onClick")) {
+            clickableCode.put(clickableCode.size(), xml.getAttribute("onClick"));
+            jxml.block.clickId = clickableCode.size();
         }
 
         String className = xml.hasAttribute("className") ? xml.getAttribute("className") : xml.getAttribute("class");

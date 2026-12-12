@@ -11,6 +11,9 @@ import javax.xml.parsers.ParserConfigurationException;
 import java.io.File;
 import java.io.IOException;
 import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.HashMap;
+import java.util.Map;
 
 import static com.github.javaparser.ast.Modifier.Keyword.PRIVATE;
 import static com.github.javaparser.ast.Modifier.Keyword.STATIC;
@@ -22,9 +25,13 @@ public class Transpiler {
     public static Settings settings;
 
     public static void main(String[] args) throws IOException, ParserConfigurationException, SAXException {
-        File sourceFile = new File("generated/app/src/main/java/net/murasakiyamaimo/layout.jfx");
-
-        settings = new Settings(16f, "net.murasakiyamaimo");
+        File sourceFile = new File("sample/src/main/layout.krl");
+        File settingsFile = new File("sample/settings.krl");
+        SettingsParser sp = new SettingsParser();
+        SettingsParser.SettingsDocument doc = sp.parseFile(Path.of("sample/settings.krl"));
+        Map<String, Object> projectSec = doc.section("project");
+        Map toolchainSec = doc.section("toolchain");
+        settings = new Settings(projectSec.get("domain"), projectSec.get("name"), projectSec.get("version"), projectSec.get("entry"), toolchainSec.get("korel"), toolchainSec.get("elen"), toolchainSec.get("java"), doc.directives("dependencies.maven"), doc.directives("dependencies.korel"));
 
         // 1. JavaParserで layout.jfx をパース
         StaticJavaParser.getParserConfiguration()
@@ -112,7 +119,7 @@ public class Transpiler {
         clazz.addMember(StaticJavaParser.parseBodyDeclaration(renderSource));
 
         // 5. layoutGenerated.java として書き出す
-        File outputFile = new File(sourceFile.getParentFile(), "App.java");
+        File outputFile = new File("generated/app/src/main/java/net/murasakiyamaimo/", "App.java");
         Files.writeString(outputFile.toPath(), cu.toString());
     }
 }

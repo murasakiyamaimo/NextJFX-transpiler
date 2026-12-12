@@ -1,4 +1,4 @@
-package net.murasakiyamaimo.Element;
+package net.murasakiyamaimo.transpiler.Element;
 
 public class Text extends Block {
     private float fontSize;

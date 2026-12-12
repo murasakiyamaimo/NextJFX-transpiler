@@ -1,6 +1,6 @@
 package net.murasakiyamaimo.transpiler;
 
-import net.murasakiyamaimo.Element.Style;
+import net.murasakiyamaimo.transpiler.Element.Style;
 
 import java.util.List;
 import java.util.Locale;

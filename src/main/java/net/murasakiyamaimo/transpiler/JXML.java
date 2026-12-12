@@ -1,6 +1,6 @@
 package net.murasakiyamaimo.transpiler;
 
-import net.murasakiyamaimo.Element.Block;
+import net.murasakiyamaimo.transpiler.Element.Block;
 
 import java.util.ArrayList;
 import java.util.List;

@@ -1,4 +1,4 @@
-package net.murasakiyamaimo.Element;
+package net.murasakiyamaimo.transpiler.Element;
 
 /** div 以外のHTML要素。種類は Block.tag で区別する */
 public class HtmlElement extends Block {
