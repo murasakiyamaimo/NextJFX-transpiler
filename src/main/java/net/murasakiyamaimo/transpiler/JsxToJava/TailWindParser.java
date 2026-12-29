@@ -1,7 +1,11 @@
-package net.murasakiyamaimo.transpiler;
+package net.murasakiyamaimo.transpiler.JsxToJava;
 
+import net.murasakiyamaimo.transpiler.ColorPalette;
 import net.murasakiyamaimo.transpiler.Element.Style;
+import net.murasakiyamaimo.transpiler.Sizer;
+import net.murasakiyamaimo.transpiler.Transpiler;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 
@@ -105,6 +109,7 @@ public class TailWindParser {
         // Flexbox
         else if (css.equals("flex")) {
             style.setIsFlex(true);
+            style.setDisplay("FLEX");
         }
 
         // Flex Direction
@@ -160,31 +165,47 @@ public class TailWindParser {
         else if (css.startsWith("gap-")) {
             style.setGap(parseNumericValue(parts[parts.length - 1]) * rem / 4);
         }
+
+        else if (css.startsWith("gap-x-")) {
+            style.setGapX(parseGapValue(css.substring("gap-x-".length())));
+        } else if (css.startsWith("gap-y-")) {
+            style.setGapY(parseGapValue(css.substring("gap-y-".length())));
+        } else if (css.startsWith("gap-")) {
+            style.setGap(parseGapValue(css.substring("gap-".length())));
+        } else if (css.equals("grid") || css.equals("inline-grid") || css.startsWith("grid-")) {
+            parseGrid(css, style);
+        } else if (css.startsWith("col-")) {
+            parseGridSpan(css.substring("col-".length()), true, style);
+        } else if (css.startsWith("row-")) {
+            parseGridSpan(css.substring("row-".length()), false, style);
+        } else if (css.startsWith("auto-cols-")) {
+            style.setGridAutoColumns(parseTrackExpr(css.substring("auto-cols-".length())));
+        } else if (css.startsWith("auto-rows-")) {
+            style.setGridAutoRows(parseTrackExpr(css.substring("auto-rows-".length())));
+        }
     }
 
     private static void parseHeight(String[] parts, Style style) {
-        if (parts[1].equals("screen")) {
-            style.setHeight("fbHeight");
-        } else if (parts[1].equals("full")) {
-            style.setHeight("parentHeight");
-        } else if (parts[1].equals("auto")) {
-            style.setHeight("autoHeight");
-        } else {
-            float value = parseSpacing(parts[1]);
-            style.setHeight(String.valueOf(value * rem / 4)); // Tailwindは4単位
+        switch (parts[1]) {
+            case "screen" -> style.setHeight("fbHeight");
+            case "full" -> style.setHeight("parentHeight");
+            case "auto" -> style.setHeight("autoHeight");
+            default -> {
+                float value = parseSpacing(parts[1]);
+                style.setHeight(String.valueOf(value * rem / 4)); // Tailwindは4単位
+            }
         }
     }
 
     private static void parseWidth(String[] parts, Style style) {
-        if (parts[1].equals("screen")) {
-            style.setWidth("fbWidth");
-        } else if (parts[1].equals("full")) {
-            style.setWidth("parentWidth");
-        } else if (parts[1].equals("auto")) {
-            style.setWidth("autoWidth");
-        } else {
-            float value = parseSpacing(parts[1]);
-            style.setWidth(String.valueOf(value * rem / 4));
+        switch (parts[1]) {
+            case "screen" -> style.setWidth("fbWidth");
+            case "full" -> style.setWidth("parentWidth");
+            case "auto" -> style.setWidth("autoWidth");
+            default -> {
+                float value = parseSpacing(parts[1]);
+                style.setWidth(String.valueOf(value * rem / 4));
+            }
         }
     }
 
@@ -325,6 +346,137 @@ public class TailWindParser {
         for (String corner : corners) {
             style.setRadius(radius, corner);
         }
+    }
+
+    private static void parseGrid(String css, Style style) {
+        if (css.equals("grid") || css.equals("inline-grid")) {
+            style.setDisplay("GRID");
+            style.setIsFlex(false);
+            return;
+        }
+        if (css.startsWith("grid-cols-")) {
+            style.setDisplay("GRID");
+            style.setIsFlex(false);
+            style.setGridTemplateColumns(parseTrackList(css.substring("grid-cols-".length())));
+        } else if (css.startsWith("grid-rows-")) {
+            style.setDisplay("GRID");
+            style.setIsFlex(false);
+            style.setGridTemplateRows(parseTrackList(css.substring("grid-rows-".length())));
+        } else if (css.startsWith("grid-flow-")) {
+            String flow = css.substring("grid-flow-".length());
+            style.setGridAutoFlow(switch (flow) {
+                case "row" -> "row";
+                case "col" -> "column";
+                case "dense", "row-dense" -> "row-dense";
+                case "col-dense" -> "column-dense";
+                default -> flow;
+            });
+        }
+    }
+
+    private static String parseTrackList(String raw) {
+        if (raw.matches("\\d+")) {
+            int n = Integer.parseInt(raw);
+            return repeatTrack("evenFr(1)", n);
+        }
+        if (raw.startsWith("[") && raw.endsWith("]")) {
+            String inner = raw.substring(1, raw.length() - 1);
+            // 例: repeat(3,minmax(0,1fr))
+            if (inner.startsWith("repeat(") && inner.endsWith(")")) {
+                String body = inner.substring("repeat(".length(), inner.length() - 1);
+                int comma = body.indexOf(',');
+                if (comma > 0) {
+                    int count = Integer.parseInt(body.substring(0, comma).trim());
+                    String track = parseTrackExpr(body.substring(comma + 1).trim());
+                    return repeatTrack(track, count);
+                }
+            }
+            String[] parts = inner.split("_");
+            List<String> tracks = new ArrayList<>(parts.length);
+            for (String p : parts) {
+                tracks.add(parseTrackExpr(p));
+            }
+            return String.join(",", tracks);
+        }
+        return parseTrackExpr(raw);
+    }
+
+    private static String parseTrackExpr(String token) {
+        switch (token) {
+            case "auto" -> {
+                return "auto()";
+            }
+            case "min", "min-content" -> {
+                return "minContent()";
+            }
+            case "max", "max-content" -> {
+                return "maxContent()";
+            }
+            case "fr" -> {
+                return "fr(1)";
+            }
+        }
+        if (token.endsWith("fr")) {
+            return "fr(" + parseNumericValue(token.substring(0, token.length() - 2)) + ")";
+        }
+        if (token.endsWith("%")) {
+            return "percent(" + parseNumericValue(token.substring(0, token.length() - 1)) + ")";
+        }
+        if (token.endsWith("px")) {
+            return "px(" + parseNumericValue(token.substring(0, token.length() - 2)) + ")";
+        }
+        if (token.endsWith("rem")) {
+            return "px(" + (parseNumericValue(token.substring(0, token.length() - 3)) * rem) + ")";
+        }
+        return "px(" + (parseNumericValue(token) * rem / 4f) + ")";
+    }
+
+    private static String repeatTrack(String expr, int count) {
+        List<String> list = new ArrayList<>(Math.max(0, count));
+        for (int i = 0; i < count; i++) {
+            list.add(expr);
+        }
+        return String.join(",", list);
+    }
+
+    private static void parseGridSpan(String body, boolean isCol, Style style) {
+        String current = isCol ? style.getGridColumn() : style.getGridRow();
+        int start = 0;
+        int span = 1;
+        if (current != null && current.contains(",")) {
+            String[] sp = current.split(",");
+            start = Integer.parseInt(sp[0]);
+            span = Integer.parseInt(sp[1]);
+        }
+
+        if (body.equals("auto")) {
+            start = 0;
+            span = 1;
+        } else if (body.startsWith("span-")) {
+            String v = body.substring("span-".length());
+            if (v.matches("\\d+")) {
+                span = Integer.parseInt(v);
+            }
+        } else if (body.startsWith("start-")) {
+            String v = body.substring("start-".length());
+            if (v.matches("-?\\d+")) {
+                start = Integer.parseInt(v);
+            }
+        }
+
+        String out = start + "," + span;
+        if (isCol) style.setGridColumn(out);
+        else style.setGridRow(out);
+    }
+
+    private static float parseGapValue(String raw) {
+        if (raw.startsWith("[") && raw.endsWith("]")) {
+            String inner = raw.substring(1, raw.length() - 1);
+            if (inner.endsWith("px")) return parseNumericValue(inner.substring(0, inner.length() - 2));
+            if (inner.endsWith("rem")) return parseNumericValue(inner.substring(0, inner.length() - 3)) * rem;
+            return parseNumericValue(inner);
+        }
+        return parseSpacing(raw) * rem / 4;
     }
 
     private static float parseSpacing(String value) {

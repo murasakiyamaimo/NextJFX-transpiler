@@ -1,4 +1,6 @@
-package net.murasakiyamaimo.transpiler;
+package net.murasakiyamaimo.transpiler.JsxToJava;
+
+import net.murasakiyamaimo.transpiler.TranspileThrow;
 
 import java.util.Map;
 import java.util.regex.Matcher;
@@ -9,7 +11,7 @@ import java.util.regex.Pattern;
  * 対応: 値なし属性(disabled)、{"文字列"} {123}、{/* コメント *&#47;}、&lt;&gt;...&lt;/&gt;、&amp;nbsp; などの実体参照。
  * 変数や式 {count} はトランスパイル時に値が決まらないためエラーにする。
  */
-final class JsxNormalizer {
+public final class JsxNormalizer {
     private static final Pattern ENTITY = Pattern.compile("&(#[0-9]+|#x[0-9a-fA-F]+|[a-zA-Z][a-zA-Z0-9]*);|&");
     private static final Pattern NUMBER = Pattern.compile("-?\\d+(\\.\\d+)?");
     private static final Map<String, Integer> ENTITIES = Map.ofEntries(

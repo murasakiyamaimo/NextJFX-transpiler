@@ -5,6 +5,7 @@ import com.github.javaparser.StaticJavaParser;
 import com.github.javaparser.ast.CompilationUnit;
 import com.github.javaparser.ast.body.ClassOrInterfaceDeclaration;
 import com.github.javaparser.ast.body.MethodDeclaration;
+import net.murasakiyamaimo.transpiler.JsxToJava.JsxToJavaTranspiler;
 import org.xml.sax.SAXException;
 
 import javax.xml.parsers.ParserConfigurationException;
@@ -12,14 +13,13 @@ import java.io.File;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.util.HashMap;
 import java.util.Map;
 
 import static com.github.javaparser.ast.Modifier.Keyword.PRIVATE;
 import static com.github.javaparser.ast.Modifier.Keyword.STATIC;
-import static net.murasakiyamaimo.transpiler.JsxToJavaTranspiler.transpileJsxToNanoVG;
-import static net.murasakiyamaimo.transpiler.Tools.addSplitMethods;
-import static net.murasakiyamaimo.transpiler.Tools.extractJsxString;
+import static net.murasakiyamaimo.transpiler.JsxToJava.JsxToJavaTranspiler.transpileJsxToNanoVG;
+import static net.murasakiyamaimo.transpiler.JsxToJava.Tools.addSplitMethods;
+import static net.murasakiyamaimo.transpiler.JsxToJava.Tools.extractJsxString;
 
 public class Transpiler {
     public static Settings settings;
@@ -54,6 +54,10 @@ public class Transpiler {
         clazz.addField("long", "window", PRIVATE, STATIC);
         clazz.addField("long", "vg", PRIVATE, STATIC);
 
+        clazz.addField("float", "clickX");
+        clazz.addField("float", "clickY");
+        clazz.addField("boolean", "isClicked");
+
         cu.addImport("org.lwjgl.glfw.GLFWErrorCallback");
         cu.addImport("org.lwjgl.nanovg.NVGColor");
         cu.addImport("org.lwjgl.opengl.GL");
@@ -75,6 +79,8 @@ public class Transpiler {
         cu.addImport("org.lwjgl.system.MemoryUtil.NULL", true, false);
         cu.addImport("org.lwjgl.glfw.Callbacks.glfwFreeCallbacks", true, false);
 
+        cu.addImport("net.murasakiyamaimo.Style.Track.evenFr", true, false);
+
         cu.setPackageDeclaration(settings.packageName);
 
         // 2. render() メソッドの特定と JSX 文字列の抽出
@@ -89,23 +95,22 @@ public class Transpiler {
 
         // 4. render() メソッドを削除し、代わりに renderFrame() メソッドを新設
         renderMethod.remove();
-        cu.addImport("org.appliedenergistics.yoga", false, true);
         cu.addImport("org.lwjgl.nanovg.NVGColor");
 
-        String buildCalls = addSplitMethods(clazz, "buildPart", "YogaLayoutEngine engine", "engine",
+        String buildCalls = addSplitMethods(clazz, "buildPart", "LayoutEngine engine", "engine",
                 code.buildLayout());
         String drawCalls = addSplitMethods(clazz, "drawPart",
-                "long vg, YogaLayoutEngine engine, NVGColor tempColor", "vg, engine, tempColor", code.render());
+                "long vg, LayoutEngine engine, EventManager event, NVGColor tempColor", "vg, engine, event, tempColor", code.render());
 
         String buildSource = String.format("""
-            private void buildLayout(YogaLayoutEngine engine) {
+            private void buildLayout(LayoutEngine engine) {
                 // 自動生成されたレイアウト構築コード
                 engine.beginBuild(this);
                 %s
             }
             """, buildCalls);
         String renderSource = String.format("""
-            public void renderFrame(long vg, YogaLayoutEngine engine, NVGColor tempColor) {
+            public void renderFrame(long vg, LayoutEngine engine, EventManager event, NVGColor tempColor) {
                 // 自動生成されたNanoVG描画コード
                 if (engine.needsBuild(this)) {
                     buildLayout(engine);
@@ -114,9 +119,15 @@ public class Transpiler {
                 %s
             }
             """, drawCalls);
+        String eventSource = String.format("""
+                public void execute(int key) {
+                    %s
+                }
+                """, code.event());
 
         clazz.addMember(StaticJavaParser.parseBodyDeclaration(buildSource));
         clazz.addMember(StaticJavaParser.parseBodyDeclaration(renderSource));
+        clazz.addMember(StaticJavaParser.parseBodyDeclaration(eventSource));
 
         // 5. layoutGenerated.java として書き出す
         File outputFile = new File("generated/app/src/main/java/net/murasakiyamaimo/", "App.java");

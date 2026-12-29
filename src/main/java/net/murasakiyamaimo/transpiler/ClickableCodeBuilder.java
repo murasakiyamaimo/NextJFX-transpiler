@@ -4,5 +4,18 @@ import java.util.HashMap;
 import java.util.Map;
 
 public class ClickableCodeBuilder {
-    public static Map<Integer, String> clickableCode = new HashMap<>();
+    public Map<Integer, String> clickableCode = new HashMap<>();
+    public void buildExecute(StringBuilder sb) {
+        if (!clickableCode.isEmpty()) {
+            int counter = 0;
+            sb.append("if (key == ").append(counter).append(") {\n")
+                    .append(clickableCode.get(counter)).append("} ");
+            counter++;
+            while (counter < clickableCode.size()) {
+                sb.append("else if (key == ").append(counter).append(") {\n")
+                        .append(clickableCode.get(counter)).append("} ");
+                counter++;
+            }
+        }
+    }
 }

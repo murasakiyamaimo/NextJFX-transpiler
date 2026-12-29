@@ -1,4 +1,4 @@
-package net.murasakiyamaimo.transpiler;
+package net.murasakiyamaimo.transpiler.JsxToJava;
 
 import java.util.HashMap;
 import java.util.Map;

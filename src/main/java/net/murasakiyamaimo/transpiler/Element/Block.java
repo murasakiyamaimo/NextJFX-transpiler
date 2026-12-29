@@ -1,6 +1,7 @@
 package net.murasakiyamaimo.transpiler.Element;
 
-import net.murasakiyamaimo.transpiler.HtmlTag;
+import net.murasakiyamaimo.transpiler.JsxToJava.BindKey;
+import net.murasakiyamaimo.transpiler.JsxToJava.HtmlTag;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -15,6 +16,8 @@ public abstract class Block {
     /** li の行頭記号("•" や "1." など) */
     public String marker;
     public int clickId;
+    /** Taffyを通さない直接的な値 */
+    public Map<BindKey, String> binds = new HashMap<>();
 
     public Block(Style tailwind) {
         this.tailwind = tailwind;

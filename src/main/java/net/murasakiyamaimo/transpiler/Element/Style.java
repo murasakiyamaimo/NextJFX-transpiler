@@ -1,5 +1,11 @@
 package net.murasakiyamaimo.transpiler.Element;
 
+import net.murasakiyamaimo.transpiler.JsxToJava.BindKey;
+
+import java.util.Map;
+
+import static net.murasakiyamaimo.transpiler.JsxToJava.JavaLiteralFormatter.rgb;
+
 public class Style {
     private String x;
     private String y;
@@ -53,6 +59,18 @@ public class Style {
     private String alignItems;
     private String alignSelf;
 
+    private String gridTemplateColumns; // 例: "evenFr(1),evenFr(1),evenFr(1)", "px(200),fr(1)"
+    private String gridTemplateRows;    // 例: "auto(),fr(1)"
+    private String gridColumn;          // 例: "0,2" (start,span / 0は自動)
+    private String gridRow;             // 例: "0,1" (start,span / 0は自動)
+    private String gridAutoFlow;        // 例: "row", "column", "row-dense", "column-dense"
+    private String gridAutoColumns;     // 例: "auto()", "minContent()", "maxContent()", "fr(1)"
+    private String gridAutoRows;
+
+    private Map<BindKey, String> binds;
+
+    //getterとsetter
+
     public String getX() {return x;}
     public void setX(String x) {this.x = x;}
     public String getY() {return y;}
@@ -71,9 +89,11 @@ public class Style {
     public String getMaxHeight() {return maxHeight;}
     public void setMaxHeight(String maxHeight) {this.maxHeight = maxHeight;}
 
-    public boolean hasBackgroundColor() {return backgroundColor != null;}
+    public boolean hasBackgroundColor() {
+        return backgroundColor != null || binds.get(BindKey.BG) != null;
+    }
     public int getBackgroundColor(int i) {return backgroundColor[i];}
-    public int[] getBackgroundColor() {return backgroundColor;}
+    public String getBackgroundColor() {return rgb(backgroundColor);}
     public void setBackgroundColor(int[] backgroundColor) {this.backgroundColor = backgroundColor;}
 
     public int[] getBorderColor() {return borderColor;}
@@ -216,4 +236,23 @@ public class Style {
         this.margin = new String[4];
         this.radius = new float[4];
     }
+
+    public String getGridTemplateColumns() {return gridTemplateColumns;}
+    public void setGridTemplateColumns(String gridTemplateColumns) {this.gridTemplateColumns = gridTemplateColumns;}
+    public String getGridTemplateRows() {return gridTemplateRows;}
+    public void setGridTemplateRows(String gridTemplateRows) {this.gridTemplateRows = gridTemplateRows;}
+    public String getGridColumn() {return gridColumn;}
+    public void setGridColumn(String gridColumn) {this.gridColumn = gridColumn;}
+    public String getGridRow() {return gridRow;}
+    public void setGridRow(String gridRow) {this.gridRow = gridRow;}
+    public String getGridAutoFlow() {return gridAutoFlow;}
+    public void setGridAutoFlow(String gridAutoFlow) {this.gridAutoFlow = gridAutoFlow;}
+    public String getGridAutoColumns() {return gridAutoColumns;}
+    public void setGridAutoColumns(String gridAutoColumns) {this.gridAutoColumns = gridAutoColumns;}
+    public String getGridAutoRows() {return gridAutoRows;}
+    public void setGridAutoRows(String gridAutoRows) {this.gridAutoRows = gridAutoRows;}
+
+    public void setBinds(Map<BindKey, String> binds) {this.binds = binds;}
+    public boolean hasBinds(BindKey key) {return binds.containsKey(key);}
+    public String getBinds(BindKey key) {return binds.get(key);}
 }

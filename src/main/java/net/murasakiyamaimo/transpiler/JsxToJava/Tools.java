@@ -1,10 +1,11 @@
-package net.murasakiyamaimo.transpiler;
+package net.murasakiyamaimo.transpiler.JsxToJava;
 
 import com.github.javaparser.StaticJavaParser;
 import com.github.javaparser.ast.body.ClassOrInterfaceDeclaration;
 import com.github.javaparser.ast.body.MethodDeclaration;
 import com.github.javaparser.ast.expr.Expression;
 import com.github.javaparser.ast.stmt.ReturnStmt;
+import net.murasakiyamaimo.transpiler.TranspileThrow;
 
 public class Tools {
     private static final int BLOCKS_PER_METHOD = 50;
