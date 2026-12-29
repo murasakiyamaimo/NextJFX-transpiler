@@ -48,7 +48,7 @@ dependencies {
         runtimeOnly("org.lwjgl:lwjgl$it:$lwjglVersion:$lwjglNatives")
     }
 
-    implementation("org.appliedenergistics.yoga:yoga:1.0.0")
+    implementation("net.java.dev.jna:jna:5.15.0")
 }
 
 java {

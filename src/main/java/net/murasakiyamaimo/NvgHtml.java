@@ -41,7 +41,7 @@ public final class NvgHtml {
 
     /** 未登録のフォント名は "sans" で代用する */
     static String font(long vg, String name) {
-        return nvgFindFont(vg, name) >= 0 ? name : "MPLUS1p-Regular";
+        return nvgFindFont(vg, name) >= 0 ? name : "mplus-1p";
     }
 
     /** 画像を読み込む(2回目以降はキャッシュ)。失敗したら0 */
