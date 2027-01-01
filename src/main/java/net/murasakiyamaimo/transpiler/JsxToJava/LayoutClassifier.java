@@ -29,9 +29,8 @@ public class LayoutClassifier {
         Block block = jxml.block;
         if (block.text != null || isTextual(jxml)) return false;
         Style style = block.tailwind;
-        if ("ABSOLUTE".equals(style.getPositionType()) || "block".equals(style.getDisplay())) return false;
-        if (style.getDisplay() != null) return true;
-        if (style.getIsFlex()) return false;
+        if ("ABSOLUTE".equals(style.getPositionType()) || "BLOCK".equals(style.getDisplay())) return false;
+        if (style.getDisplay().equals("FLEX")) return false;
         if (isReplaced(block) || block.tag == HtmlTag.BUTTON) return true;
         // ブロック要素を含むインライン要素(a の中の div など)はブロック扱い
         return block.tag.inline && jxml.children.stream()
@@ -69,7 +68,7 @@ public class LayoutClassifier {
         return !style.getWidth().equals("0") || !style.getHeight().equals("0")
                 || style.getMinWidth() != null || style.getMinHeight() != null
                 || style.getMaxWidth() != null || style.getMaxHeight() != null
-                || style.getBorderWidth() > 0 || style.getIsFlex();
+                || style.getBorderWidth() > 0 || style.getDisplay().equals("FLEX");
     }
 
     public static String inputType(String type) {

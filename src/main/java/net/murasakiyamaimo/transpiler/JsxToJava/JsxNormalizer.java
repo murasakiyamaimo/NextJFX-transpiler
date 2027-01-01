@@ -153,8 +153,14 @@ public final class JsxNormalizer {
             // 改行まわりの空白除去の対象にしないよう、専用タグで包む
             out.append("<jsx-expr>").append(escape(literal.replace("&", "&amp;"))).append("</jsx-expr>");
         } else if (!inner.matches("true|false|null|undefined")) {
-            throw new TranspileThrow("Unsupported expression: {" + inner + "}");
+            // 変数や式は XML パースを通すため CDATA で保護する
+            out.append("<jsx-expr><![CDATA[").append("{" + escapeCdata(inner) + "}").append("]]></jsx-expr>");
         }
+    }
+
+    /** CDATA 終端シーケンス (]]>) が XML パースを壊さないよう分割する */
+    private static String escapeCdata(String s) {
+        return s.replace("]]>", "]]]]><![CDATA[>");
     }
 
     private static boolean isComment(String s) {

@@ -108,7 +108,6 @@ public class TailWindParser {
 
         // Flexbox
         else if (css.equals("flex")) {
-            style.setIsFlex(true);
             style.setDisplay("FLEX");
         }
 
@@ -351,16 +350,13 @@ public class TailWindParser {
     private static void parseGrid(String css, Style style) {
         if (css.equals("grid") || css.equals("inline-grid")) {
             style.setDisplay("GRID");
-            style.setIsFlex(false);
             return;
         }
         if (css.startsWith("grid-cols-")) {
             style.setDisplay("GRID");
-            style.setIsFlex(false);
             style.setGridTemplateColumns(parseTrackList(css.substring("grid-cols-".length())));
         } else if (css.startsWith("grid-rows-")) {
             style.setDisplay("GRID");
-            style.setIsFlex(false);
             style.setGridTemplateRows(parseTrackList(css.substring("grid-rows-".length())));
         } else if (css.startsWith("grid-flow-")) {
             String flow = css.substring("grid-flow-".length());
@@ -497,6 +493,32 @@ public class TailWindParser {
             return "fbHeight";
         } else if (value.equals("full")) {
             return "full"; // percent
+        } else if (value.equals("3xs")) {
+            return String.valueOf(16 * rem);
+        } else if (value.equals("2xs")) {
+            return String.valueOf(18 * rem);
+        } else if (value.equals("xs")) {
+            return String.valueOf(20 * rem);
+        } else if (value.equals("sm")) {
+            return String.valueOf(24 * rem);
+        } else if (value.equals("md")) {
+            return String.valueOf(28 * rem);
+        } else if (value.equals("lg")) {
+            return String.valueOf(32 * rem);
+        } else if (value.equals("xl")) {
+            return String.valueOf(36 * rem);
+        } else if (value.equals("2xl")) {
+            return String.valueOf(42 * rem);
+        } else if (value.equals("3xl")) {
+            return String.valueOf(48 * rem);
+        } else if (value.equals("4xl")) {
+            return String.valueOf(56 * rem);
+        } else if (value.equals("5xl")) {
+            return String.valueOf(64 * rem);
+        } else if (value.equals("6xl")) {
+            return String.valueOf(72 * rem);
+        } else if (value.equals("7xl")) {
+            return String.valueOf(80 * rem);
         } else {
             return String.valueOf(parseNumericValue(value) * rem / 4);
         }

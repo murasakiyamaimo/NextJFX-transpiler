@@ -79,7 +79,10 @@ public class CodeEmitter {
     }
 
     private static Parent containerOf(Block block) {
-        if (block.tailwind.getIsFlex()) {
+        if (block.tailwind.getDisplay().equals("GRID")) {
+            return Parent.GRID;
+        }
+        if (block.tailwind.getDisplay().equals("FLEX")) {
             String direction = block.tailwind.getFlexDirection();
             return direction != null && direction.startsWith("COLUMN") ? Parent.FLEX_COLUMN : Parent.FLEX_ROW;
         }

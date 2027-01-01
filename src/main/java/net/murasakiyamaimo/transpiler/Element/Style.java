@@ -2,7 +2,9 @@ package net.murasakiyamaimo.transpiler.Element;
 
 import net.murasakiyamaimo.transpiler.JsxToJava.BindKey;
 
+import java.util.HashMap;
 import java.util.Map;
+import java.util.Objects;
 
 import static net.murasakiyamaimo.transpiler.JsxToJava.JavaLiteralFormatter.rgb;
 
@@ -42,10 +44,9 @@ public class Style {
     /** top, right, bottom, left。null は未指定 */
     private final String[] offsets = new String[4];
     /** block / inline / inline-block。null はタグの既定 */
-    private String display;
+    private String display = "BLOCK";
     private final float[] radius;
 
-    private boolean isFlex;
     private String flex;
     private Float flexGrow;
     private Float flexShrink;
@@ -67,7 +68,7 @@ public class Style {
     private String gridAutoColumns;     // 例: "auto()", "minContent()", "maxContent()", "fr(1)"
     private String gridAutoRows;
 
-    private Map<BindKey, String> binds;
+    private Map<BindKey, String> binds = new HashMap<>();
 
     //getterとsetter
 
@@ -146,8 +147,6 @@ public class Style {
         if (verticalAlign == null) verticalAlign = parent.verticalAlign; // sup などの中の文字にも適用する
     }
 
-    public boolean getIsFlex() {return isFlex;}
-    public void setIsFlex(boolean isFlex) {this.isFlex = isFlex;}
     public String getFlex() {return flex;}
     public void setFlex(String flex) {this.flex = flex;}
     public Float getFlexGrow() {return flexGrow;}

@@ -119,6 +119,7 @@ public class StaticCode {
             
                         if (isClicked) {
                             execute(event.check(clickX, clickY));
+                            engine.markDirty();
                             isClicked = false;
                         }
                     }

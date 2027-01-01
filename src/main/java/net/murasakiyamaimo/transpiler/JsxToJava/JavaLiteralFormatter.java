@@ -77,7 +77,12 @@ public class JavaLiteralFormatter {
     }
 
     public static String quote(String s) {
-        StringBuilder sb = new StringBuilder("\"");
+        boolean isValue = s.startsWith("{") && s.endsWith("}");
+        if (isValue) {
+            s = s.replace('{', ' ');
+            s = s.replace('}', ' ');
+        }
+        StringBuilder sb = new StringBuilder(!isValue ? "\"" : "");
         for (char c : s.toCharArray()) {
             switch (c) {
                 case '"' -> sb.append("\\\"");
@@ -91,6 +96,11 @@ public class JavaLiteralFormatter {
                 }
             }
         }
-        return sb.append('"').toString();
+        sb.append(!isValue ? '"' : "");
+        if (isValue) {
+            return "() -> " + sb;
+        } else {
+            return sb.toString();
+        }
     }
 }

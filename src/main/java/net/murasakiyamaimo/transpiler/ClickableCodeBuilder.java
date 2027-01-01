@@ -5,6 +5,7 @@ import java.util.Map;
 
 public class ClickableCodeBuilder {
     public Map<Integer, String> clickableCode = new HashMap<>();
+    public StringBuilder textSetter = new StringBuilder();
     public void buildExecute(StringBuilder sb) {
         if (!clickableCode.isEmpty()) {
             int counter = 0;

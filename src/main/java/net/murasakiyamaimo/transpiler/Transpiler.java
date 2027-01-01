@@ -25,7 +25,8 @@ public class Transpiler {
     public static Settings settings;
 
     public static void main(String[] args) throws IOException, ParserConfigurationException, SAXException {
-        File sourceFile = new File("sample/src/main/layout.krl");
+        String fileName = "counter";
+        File sourceFile = new File("sample/src/main/" + fileName + ".krl");
         File settingsFile = new File("sample/settings.krl");
         SettingsParser sp = new SettingsParser();
         SettingsParser.SettingsDocument doc = sp.parseFile(Path.of("sample/settings.krl"));
@@ -70,7 +71,6 @@ public class Transpiler {
         cu.addImport("java.nio.channels.ReadableByteChannel");
 
         cu.addImport("org.lwjgl.glfw.GLFW", true, true);
-        cu.addImport("org.lwjgl.nanovg.NVGColor.create", true, false);
         cu.addImport("org.lwjgl.nanovg.NanoVG", true, true);
         cu.addImport("org.lwjgl.nanovg.NanoVG.nvgFill", true, false);
         cu.addImport("org.lwjgl.nanovg.NanoVGGL3", true, true);

@@ -35,7 +35,7 @@ public class JsxToJavaTranspiler {
     private static final int UNASSIGNED = -1;
     private static final ClickableCodeBuilder clickableCodeBuilder = new ClickableCodeBuilder();
 
-    /** buildLayout はYogaツリーの構築コード、render は描画コード */
+    /** buildLayout はStyle.ツリーの構築コード、render は描画コード */
     public record Generated(String buildLayout, String render, String event) {
     }
 
@@ -375,6 +375,14 @@ public class JsxToJavaTranspiler {
             }
             return;
         }
+        if (container == Parent.GRID) {
+            // grid では子要素を inlineGroup にまとめず、各セル（要素）として配置する
+            for (JXML child : visible) {
+                if (isTextual(child)) text(out, List.of(child), jxml.block.tailwind, id, container, false);
+                else element(out, child, id, container);
+            }
+            return;
+        }
         // ブロックでは、連続するインライン要素を1つの段落や行にまとめる
         List<JXML> inline = new ArrayList<>();
         for (JXML child : visible) {
@@ -405,11 +413,12 @@ public class JsxToJavaTranspiler {
         int line = out.nextId++;
         out.build.append("// 行\nStyle n").append(line).append(" = engine.add(").append(line).append(", ")
                 .append(parentId).append(");\n");
-        set(out, line, "setFlexDirection(YogaFlexDirection.ROW)");
-        set(out, line, "setWrap(YogaWrap.WRAP)");
-        set(out, line, "setAlignItems(YogaAlign.CENTER)");
-        if (style.getTextAlign().equals("center")) set(out, line, "setJustifyContent(YogaJustify.CENTER)");
-        if (style.getTextAlign().equals("right")) set(out, line, "setJustifyContent(YogaJustify.FLEX_END)");
+        set(out, line, "setDisplay(Style.Display.FLEX)");
+        set(out, line, "setFlexDirection(Style.FlexDirection.ROW)");
+        set(out, line, "setWrap(Style.Wrap.WRAP)");
+        set(out, line, "setAlignItems(Style.Align.CENTER)");
+        if (style.getTextAlign().equals("center")) set(out, line, "setJustifyContent(Style.Justify.CENTER)");
+        if (style.getTextAlign().equals("right")) set(out, line, "setJustifyContent(Style.Justify.FLEX_END)");
         List<JXML> words = new ArrayList<>();
         for (JXML child : group) {
             if (isTextual(child)) {

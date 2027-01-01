@@ -3,6 +3,7 @@ package net.murasakiyamaimo.transpiler.JsxToJava;
 import net.murasakiyamaimo.transpiler.Element.Block;
 import net.murasakiyamaimo.transpiler.Element.Style;
 
+import static net.murasakiyamaimo.transpiler.JsxToJava.HtmlTag.OUTPUT;
 import static net.murasakiyamaimo.transpiler.JsxToJava.JavaLiteralFormatter.*;
 import static net.murasakiyamaimo.transpiler.JsxToJava.JavaLiteralFormatter.add;
 import static net.murasakiyamaimo.transpiler.JsxToJava.JavaLiteralFormatter.clamp;
@@ -174,7 +175,6 @@ public class NanoVgDrawEmitter {
         if (!style.hasBackgroundColor() && !border) return;
         float[] r = style.getRadius();
         int[] borderColor = style.getBorderColor() != null ? style.getBorderColor() : style.getTextColor();
-        /** このBGをなんとかするんだよ〜ん*/
         call(sb, "box", "vg", "tempColor", x, y, w, h, lit(r[0]), lit(r[1]), lit(r[2]), lit(r[3]),
                 style.hasBackgroundColor() ? (style.hasBinds(BindKey.BG) ? style.getBinds(BindKey.BG) : style.getBackgroundColor()) : "-1",
                 border ? rgb(borderColor) : "-1", lit(style.getBorderWidth()));
