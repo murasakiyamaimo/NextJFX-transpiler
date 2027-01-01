@@ -3,7 +3,10 @@ package net.murasakiyamaimo;
 import org.lwjgl.nanovg.NVGColor;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.function.Supplier;
 
 import static org.lwjgl.nanovg.NanoVG.*;
 
@@ -24,8 +27,34 @@ public final class RichText {
     private static final String NO_LINE_END = "（「『【〔《〈｛［“‘";
 
     /** 同じ書式が続く文字列。color は 0xRRGGBB、highlight は -1 で「なし」 */
-    public record Run(String text, float size, String font, int color, int highlight, boolean underline,
-                      boolean lineThrough, boolean preformatted, int shift) {
+    public static class Run {
+        String text;
+        Supplier<String> textSupplier;
+        float size; String font; int color; int highlight; boolean underline;
+        boolean lineThrough; boolean preformatted; int shift;
+
+        Run(String text, float size, String font, int color, int highlight, boolean underline,
+            boolean lineThrough, boolean preformatted, int shift) {
+            this.text = text;
+            this.size = size;
+            this.font = font;
+            this.color = color;
+            this.highlight = highlight;
+            this.underline = underline;
+            this.lineThrough = lineThrough;
+            this.preformatted = preformatted;
+            this.shift = shift;
+        }
+
+        Run(Supplier<String> textSupplier, float size, String font, int color, int highlight, boolean underline,
+            boolean lineThrough, boolean preformatted, int shift) {
+            this((String) null, size, font, color, highlight, underline, lineThrough, preformatted, shift);
+            this.textSupplier = textSupplier;
+        }
+
+        String text() {
+            return textSupplier != null ? textSupplier.get() : text;
+        }
     }
 
     /** x は行の左端から、baseline はノードの上端からの距離 */
@@ -46,8 +75,8 @@ public final class RichText {
     public static Measurer measurer(long vg) {
         return (run, text) -> {
             nvgSave(vg);
-            nvgFontSize(vg, run.size());
-            nvgFontFace(vg, NvgHtml.font(vg, run.font()));
+            nvgFontSize(vg, run.size);
+            nvgFontFace(vg, NvgHtml.font(vg, run.font));
             nvgTextAlign(vg, NVG_ALIGN_LEFT | NVG_ALIGN_BASELINE);
             float width = nvgTextBounds(vg, 0, 0, text, (float[]) null);
             nvgRestore(vg);
@@ -94,12 +123,12 @@ public final class RichText {
             float chunk = 0;
             for (int j = i; j < end; j++) {
                 Token t = tokens.get(j);
-                if (t.run.shift() != RUBY) chunk += measurer.width(t.run, t.text);
+                if (t.run.shift != RUBY) chunk += measurer.width(t.run, t.text);
             }
             // 行頭の空白は捨てる
             boolean useSpace = space != null && (!lines.isEmpty() || keepEdgeSpaces);
             float spaceWidth = useSpace ? measurer.width(space.run, " ") : 0;
-            if (!lines.isEmpty() && !token.run.preformatted()
+            if (!lines.isEmpty() && !token.run.preformatted
                     && lines.x + spaceWidth + chunk > maxWidth + 0.5f) {
                 lines.finish(token.run);
                 useSpace = false;
@@ -135,14 +164,14 @@ public final class RichText {
             String text = token.type == Type.SPACE ? " " : token.text;
             float w = measurer.width(token.run, text);
             Token t = new Token(token.type, token.run, text, token.breakBefore);
-            if (token.run.shift() == RUBY) {
+            if (token.run.shift == RUBY) {
                 // 直前の文字列の中央上に置く(横幅は消費しない)
                 float end = x;
                 float start = x;
                 Run base = null;
                 for (int i = current.size() - 1; i >= 0; i--) {
                     Placed p = current.get(i);
-                    if (p.token.run.shift() == RUBY) continue;
+                    if (p.token.run.shift == RUBY) continue;
                     if (base == null) base = p.token.run;
                     if (p.token.run != base) break;
                     start = p.x;
@@ -159,10 +188,10 @@ public final class RichText {
             float size = 0;
             float ruby = 0;
             for (Placed p : current) {
-                if (p.token.run.shift() == RUBY) ruby = Math.max(ruby, p.token.run.size());
-                else size = Math.max(size, p.token.run.size());
+                if (p.token.run.shift == RUBY) ruby = Math.max(ruby, p.token.run.size);
+                else size = Math.max(size, p.token.run.size);
             }
-            if (size == 0) size = empty != null ? empty.size() : ruby;
+            if (size == 0) size = empty != null ? empty.size : ruby;
             float height = size * LINE_HEIGHT + ruby;
             float baseline = y + ruby + size * (LINE_HEIGHT - 1) / 2 + size * 0.8f;
 
@@ -192,7 +221,7 @@ public final class RichText {
 
         private Piece piece(Placed first, String text, float pieceWidth, float baseline, float lineSize) {
             Run run = first.token.run;
-            float shifted = switch (run.shift()) {
+            float shifted = switch (run.shift) {
                 case SUPER -> baseline - lineSize * 0.35f;
                 case SUB -> baseline + lineSize * 0.2f;
                 case RUBY -> baseline - lineSize * 0.9f;
@@ -207,7 +236,7 @@ public final class RichText {
         boolean canBreak = false; // 次の単語の前で折り返せるか
         boolean glue = false; // 直前が行末に置けない文字
         for (Run run : runs) {
-            if (run.preformatted()) {
+            if (run.preformatted) {
                 String[] lines = run.text().replace("\t", "    ").split("\n", -1);
                 for (int i = 0; i < lines.length; i++) {
                     if (i > 0) tokens.add(new Token(Type.NEWLINE, run, "", false));
@@ -275,21 +304,21 @@ public final class RichText {
                     : align == NvgHtml.RIGHT ? width - piece.lineWidth() : 0;
             float px = x + offset + piece.x();
             float baseline = y + piece.baseline();
-            if (run.highlight() >= 0) {
-                NvgHtml.rect(vg, c, px, baseline - run.size() * 0.85f, piece.width(), run.size() * 1.1f,
-                        run.highlight());
+            if (run.highlight >= 0) {
+                NvgHtml.rect(vg, c, px, baseline - run.size * 0.85f, piece.width(), run.size * 1.1f,
+                        run.highlight);
             }
-            nvgFontSize(vg, run.size());
-            nvgFontFace(vg, NvgHtml.font(vg, run.font()));
+            nvgFontSize(vg, run.size);
+            nvgFontFace(vg, NvgHtml.font(vg, run.font));
             nvgTextAlign(vg, NVG_ALIGN_LEFT | NVG_ALIGN_BASELINE);
-            NvgHtml.setColor(vg, c, run.color());
+            NvgHtml.setColor(vg, c, run.color);
             nvgText(vg, px, baseline, piece.text());
-            float thickness = Math.max(1, run.size() / 16);
-            if (run.underline()) {
-                NvgHtml.rect(vg, c, px, baseline + run.size() * 0.1f, piece.width(), thickness, run.color());
+            float thickness = Math.max(1, run.size / 16);
+            if (run.underline) {
+                NvgHtml.rect(vg, c, px, baseline + run.size * 0.1f, piece.width(), thickness, run.color);
             }
-            if (run.lineThrough()) {
-                NvgHtml.rect(vg, c, px, baseline - run.size() * 0.28f, piece.width(), thickness, run.color());
+            if (run.lineThrough) {
+                NvgHtml.rect(vg, c, px, baseline - run.size * 0.28f, piece.width(), thickness, run.color);
             }
         }
     }

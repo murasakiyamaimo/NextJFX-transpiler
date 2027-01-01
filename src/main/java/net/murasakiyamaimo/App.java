@@ -10,7 +10,6 @@ import java.nio.ByteBuffer;
 import java.nio.channels.Channels;
 import java.nio.channels.ReadableByteChannel;
 import static org.lwjgl.glfw.GLFW.*;
-import static org.lwjgl.nanovg.NVGColor.create;
 import static org.lwjgl.nanovg.NanoVG.*;
 import static org.lwjgl.nanovg.NanoVGGL3.*;
 import static org.lwjgl.opengl.GL11.*;
@@ -20,14 +19,18 @@ import static net.murasakiyamaimo.Style.Track.evenFr;
 
 public class App {
 
-    int[] bg = { 0x38BDF8, 0x38BDF8, 0x38BDF8, 0x38BDF8 };
+    public static int count;
 
-    public void change(int i) {
-        if (bg[i] == 0x38BDF8) {
-            bg[i] = 0x1D293D;
-        } else {
-            bg[i] = 0x38BDF8;
-        }
+    public void plus() {
+        count = 999999999;
+    }
+
+    public void minus() {
+        count = -999999999;
+    }
+
+    public void reset() {
+        count = 0;
     }
 
     private ByteBuffer ioResourceToByteBuffer(String resource, int bufferSize) throws IOException {
@@ -139,6 +142,7 @@ public class App {
             glfwPollEvents();
             if (isClicked) {
                 execute(event.check(clickX, clickY));
+                engine.markDirty();
                 isClicked = false;
             }
         }
@@ -173,7 +177,6 @@ public class App {
         n0.setFlexDirection(Style.FlexDirection.ROW);
         n0.setJustifyContent(Style.Justify.CENTER);
         n0.setAlignItems(Style.Align.CENTER);
-        n0.setWidthPercent(100.0f);
         engine.onResize((screenWidth, screenHeight) -> n0.setMinHeight(screenHeight));
         n0.setPadding(Style.Edge.TOP, 16.0f);
         n0.setPadding(Style.Edge.RIGHT, 16.0f);
@@ -181,57 +184,106 @@ public class App {
         n0.setPadding(Style.Edge.LEFT, 16.0f);
         // <div>
         Style n1 = engine.add(1, 0);
+        n1.setDisplay(Style.Display.BLOCK);
         n1.setFlexShrink(1.0f);
-        n1.setPadding(Style.Edge.TOP, 16.0f);
-        n1.setPadding(Style.Edge.RIGHT, 16.0f);
-        n1.setPadding(Style.Edge.BOTTOM, 16.0f);
-        n1.setPadding(Style.Edge.LEFT, 16.0f);
+        n1.setWidthPercent(100.0f);
+        n1.setMaxWidth(384.0f);
+        n1.setPadding(Style.Edge.TOP, 32.0f);
+        n1.setPadding(Style.Edge.RIGHT, 32.0f);
+        n1.setPadding(Style.Edge.BOTTOM, 32.0f);
+        n1.setPadding(Style.Edge.LEFT, 32.0f);
         n1.setBorder(Style.Edge.ALL, 1.0f);
-        // <div>
+        // <h1>
         Style n2 = engine.add(2, 1);
-        n2.setDisplay(Style.Display.GRID);
-        n2.setGridTemplateColumns(evenFr(1), evenFr(1));
-        n2.setGap(Style.Gutter.COLUMN, 12.0f);
-        n2.setGap(Style.Gutter.ROW, 12.0f);
-        n2.setAlignSelf(Style.Align.FLEX_START);
-        n2.setWidth(224.0f);
-        n2.setHeight(224.0f);
+        n2.setDisplay(Style.Display.BLOCK);
+        n2.setMargin(Style.Edge.BOTTOM, 24.0f);
+        // text
+        Style n3 = engine.text(3, 2, NvgHtml.CENTER, false, new RichText.Run("カウンター", 14.0f, "sans-bold", 0x62748E, -1, false, false, false, RichText.NORMAL));
         // <div>
-        Style n3 = engine.add(3, 2);
-        n3.setWidthPercent(100.0f);
-        n3.setHeightPercent(100.0f);
+        Style n4 = engine.add(4, 1);
+        n4.setDisplay(Style.Display.BLOCK);
+        n4.setPadding(Style.Edge.TOP, 32.0f);
+        n4.setMargin(Style.Edge.TOP, 24.0f);
+        n4.setPadding(Style.Edge.BOTTOM, 32.0f);
+        n4.setMargin(Style.Edge.BOTTOM, 24.0f);
+        n4.setBorder(Style.Edge.ALL, 1.0f);
         // <div>
-        Style n4 = engine.add(4, 2);
-        n4.setWidthPercent(100.0f);
-        n4.setHeightPercent(100.0f);
+        Style n5 = engine.add(5, 4);
+        n5.setDisplay(Style.Display.BLOCK);
+        // text
+        Style n6 = engine.text(6, 5, NvgHtml.CENTER, false, new RichText.Run(() -> String.valueOf(count), 60.0f, "sans-bold", 0x0F172B, -1, false, false, false, RichText.NORMAL));
         // <div>
-        Style n5 = engine.add(5, 2);
-        n5.setWidthPercent(100.0f);
-        n5.setHeightPercent(100.0f);
-        // <div>
-        Style n6 = engine.add(6, 2);
-        n6.setWidthPercent(100.0f);
-        n6.setHeightPercent(100.0f);
+        Style n7 = engine.add(7, 1);
+        n7.setDisplay(Style.Display.GRID);
+        n7.setGridTemplateColumns(evenFr(1), evenFr(1), evenFr(1));
+        n7.setGap(Style.Gutter.COLUMN, 12.0f);
+        n7.setGap(Style.Gutter.ROW, 12.0f);
+        n7.setMargin(Style.Edge.TOP, 32.0f);
+        // <button>
+        Style n8 = engine.add(8, 7);
+        n8.setDisplay(Style.Display.BLOCK);
+        n8.setJustifyContent(Style.Justify.CENTER);
+        n8.setWidth(96.0f);
+        n8.setHeight(24.0f);
+        n8.setPadding(Style.Edge.TOP, 14.0f);
+        n8.setPadding(Style.Edge.RIGHT, 16.0f);
+        n8.setPadding(Style.Edge.BOTTOM, 14.0f);
+        n8.setPadding(Style.Edge.LEFT, 16.0f);
+        n8.setBorder(Style.Edge.ALL, 1.0f);
+        // text
+        Style n9 = engine.text(9, 8, NvgHtml.CENTER, false, new RichText.Run("-1", 16.0f, "sans-bold", 0x1D293D, -1, false, false, false, RichText.NORMAL));
+        // <button>
+        Style n10 = engine.add(10, 7);
+        n10.setDisplay(Style.Display.BLOCK);
+        n10.setJustifyContent(Style.Justify.CENTER);
+        n10.setWidth(96.0f);
+        n10.setHeight(24.0f);
+        n10.setPadding(Style.Edge.TOP, 14.0f);
+        n10.setPadding(Style.Edge.RIGHT, 16.0f);
+        n10.setPadding(Style.Edge.BOTTOM, 14.0f);
+        n10.setPadding(Style.Edge.LEFT, 16.0f);
+        n10.setBorder(Style.Edge.ALL, 1.0f);
+        // text
+        Style n11 = engine.text(11, 10, NvgHtml.CENTER, false, new RichText.Run("リセット", 14.0f, "mplus-1p", 0x45556C, -1, false, false, false, RichText.NORMAL));
+        // <button>
+        Style n12 = engine.add(12, 7);
+        n12.setDisplay(Style.Display.BLOCK);
+        n12.setJustifyContent(Style.Justify.CENTER);
+        n12.setWidth(96.0f);
+        n12.setHeight(24.0f);
+        n12.setPadding(Style.Edge.TOP, 14.0f);
+        n12.setPadding(Style.Edge.RIGHT, 16.0f);
+        n12.setPadding(Style.Edge.BOTTOM, 14.0f);
+        n12.setPadding(Style.Edge.LEFT, 16.0f);
+        n12.setBorder(Style.Edge.ALL, 1.0f);
+        // text
+        Style n13 = engine.text(13, 12, NvgHtml.CENTER, false, new RichText.Run("+1", 16.0f, "sans-bold", 0xFFFFFF, -1, false, false, false, RichText.NORMAL));
     }
 
     private void drawPart0(long vg, LayoutEngine engine, EventManager event, NVGColor tempColor) {
         // <div>
-        NvgHtml.box(vg, tempColor, engine.x(0), engine.y(0), engine.width(0), engine.height(0), 0.0f, 0.0f, 0.0f, 0.0f, 0x020618, -1, 0.0f);
+        NvgHtml.box(vg, tempColor, engine.x(0), engine.y(0), engine.width(0), engine.height(0), 0.0f, 0.0f, 0.0f, 0.0f, 0xF8FAFC, -1, 0.0f);
         // <div>
-        NvgHtml.box(vg, tempColor, engine.x(1), engine.y(1), engine.width(1), engine.height(1), 24.0f, 24.0f, 24.0f, 24.0f, 0x0F172B, 0x1D293D, 1.0f);
+        NvgHtml.box(vg, tempColor, engine.x(1), engine.y(1), engine.width(1), engine.height(1), 24.0f, 24.0f, 24.0f, 24.0f, 0xFFFFFF, 0xE2E8F0, 1.0f);
+        // <h1>
+        engine.drawText(vg, tempColor, 3);
         // <div>
+        NvgHtml.box(vg, tempColor, engine.x(4), engine.y(4), engine.width(4), engine.height(4), 16.0f, 16.0f, 16.0f, 16.0f, 0xF8FAFC, 0xF1F5F9, 1.0f);
         // <div>
-        event.clickableRegions.add(new ClickableRegion(engine.x(3), engine.y(3), engine.width(3), engine.height(3)));
-        NvgHtml.box(vg, tempColor, engine.x(3), engine.y(3), engine.width(3), engine.height(3), 16.0f, 16.0f, 16.0f, 16.0f, bg[0], -1, 0.0f);
+        engine.drawText(vg, tempColor, 6);
         // <div>
-        event.clickableRegions.add(new ClickableRegion(engine.x(4), engine.y(4), engine.width(4), engine.height(4)));
-        NvgHtml.box(vg, tempColor, engine.x(4), engine.y(4), engine.width(4), engine.height(4), 16.0f, 16.0f, 16.0f, 16.0f, bg[1], -1, 0.0f);
-        // <div>
-        event.clickableRegions.add(new ClickableRegion(engine.x(5), engine.y(5), engine.width(5), engine.height(5)));
-        NvgHtml.box(vg, tempColor, engine.x(5), engine.y(5), engine.width(5), engine.height(5), 16.0f, 16.0f, 16.0f, 16.0f, bg[2], -1, 0.0f);
-        // <div>
-        event.clickableRegions.add(new ClickableRegion(engine.x(6), engine.y(6), engine.width(6), engine.height(6)));
-        NvgHtml.box(vg, tempColor, engine.x(6), engine.y(6), engine.width(6), engine.height(6), 16.0f, 16.0f, 16.0f, 16.0f, bg[3], -1, 0.0f);
+        // <button>
+        event.clickableRegions.add(new ClickableRegion(engine.x(8), engine.y(8), engine.width(8), engine.height(8)));
+        NvgHtml.box(vg, tempColor, engine.x(8), engine.y(8), engine.width(8), engine.height(8), 12.0f, 12.0f, 12.0f, 12.0f, 0xF1F5F9, 0x767676, 1.0f);
+        engine.drawText(vg, tempColor, 9);
+        // <button>
+        event.clickableRegions.add(new ClickableRegion(engine.x(10), engine.y(10), engine.width(10), engine.height(10)));
+        NvgHtml.box(vg, tempColor, engine.x(10), engine.y(10), engine.width(10), engine.height(10), 12.0f, 12.0f, 12.0f, 12.0f, 0xFFFFFF, 0xCAD5E2, 1.0f);
+        engine.drawText(vg, tempColor, 11);
+        // <button>
+        event.clickableRegions.add(new ClickableRegion(engine.x(12), engine.y(12), engine.width(12), engine.height(12)));
+        NvgHtml.box(vg, tempColor, engine.x(12), engine.y(12), engine.width(12), engine.height(12), 12.0f, 12.0f, 12.0f, 12.0f, 0x155DFC, 0x767676, 1.0f);
+        engine.drawText(vg, tempColor, 13);
     }
 
     private void buildLayout(LayoutEngine engine) {
@@ -251,13 +303,11 @@ public class App {
 
     public void execute(int key) {
         if (key == 0) {
-            change(0);
+            minus();
         } else if (key == 1) {
-            change(1);
+            reset();
         } else if (key == 2) {
-            change(2);
-        } else if (key == 3) {
-            change(3);
+            plus();
         }
     }
 }

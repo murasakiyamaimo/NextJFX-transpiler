@@ -75,6 +75,12 @@ public class LayoutEngine implements AutoCloseable {
         this.owner = owner;
     }
 
+    public void clearTextCache() {
+        for (Entry entry : entries) {
+            entry.drawCache = null;
+        }
+    }
+
     /** ノードを追加する。ルートの parent は -1 */
     public Style add(int id, int parent) {
         return addEntry(id, parent).style;
@@ -95,6 +101,16 @@ public class LayoutEngine implements AutoCloseable {
             return new Size((float) Math.ceil(result.width()), (float) Math.ceil(result.height()));
         };
         return entry.style;
+    }
+
+    public void setText(int id, String text) {
+        Entry entry = entries.get(id);
+        if (entry.runs != null && entry.runs.length > 0) {
+            entry.runs[0].text = text;
+            entry.drawCache = null;
+            tree.markDirty(entry.style.node);
+            layoutDirty = true;
+        }
     }
 
     /** 画像ノードを追加する。サイズ指定がない辺は画像の実寸(縦横比を維持)になる */
